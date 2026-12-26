@@ -96,7 +96,7 @@ void run_delayer(delayer_t* delayer, float* in, float* out, uint16_t nframes, fl
         //fractional delay
         m = cubic(buf,w-dly);
         //half time delay
-        m2 = cubic(buf,w-dly/2.0);
+        m2 = cubic(buf,w-pp*dly/2.0);
         //write (fb) delay (for ping-pong)
         mr = cubic(buf,w-dly/pp);
         buf[w] = on*in[i] + fb*m;
