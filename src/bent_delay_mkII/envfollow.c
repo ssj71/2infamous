@@ -62,7 +62,7 @@ void  envfollow_init(envfollow_t *follower, double sample_rate)
 float envfollow_out(envfollow_t *follower, float x)
 {
     float xh = hpf_out(&follower->hpf, x);
-    float xl = lpf_out(&follower->lpf, xh);
+    float xl = fabs(lpf_out(&follower->lpf, xh));
     if(xl > follower->o)
         follower->o = xl;
     else

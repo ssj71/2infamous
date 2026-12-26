@@ -247,6 +247,8 @@ LV2_Handle init_bent_delay(const LV2_Descriptor *descriptor,double sample_rate, 
 
         randlfo_init(&plug->delayer[l].dlfo, sample_rate, BLOCKMASK+1);
         randlfo_init(&plug->delayer[l].fblfo, sample_rate, BLOCKMASK+1);
+
+        envfollow_init(&plug->delayer[l].env, sample_rate);
     }
 
     plug->stereo_p = NULL;
