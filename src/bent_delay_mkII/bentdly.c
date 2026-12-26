@@ -16,20 +16,20 @@
 typedef struct _delayer
 {
     uint16_t w; //write index
-    uint16_t dly;
-    int32_t time;
-    float dstep;
-    float fb;
-    float fbstep;
+    float dly; //delay amt (samples)
+    int32_t time; //countdown for feedback 2 (samples)
+    float dstep; //per frame increment for delay
+    float fb; //feedback amount (coeff)
+    float fbstep; //per frame increment for feedback
     float *buf;
     float sample_rate;
     float wet;
     float dry;
-    float wstep;
-    float drystep;
+    float wstep; //per frame increment for wet
+    float drystep; //per frame increment for dry
     float fb2;
     float fb2step;
-    float lvl;
+    float lvl; //level of input signal (for env follow)
 
     randlfo_t dlfo;
     randlfo_t fblfo;
@@ -58,9 +58,10 @@ typedef struct _BENTDELAY_MK_II
 //cubic interp, using the fact that the index will wrap around perfectly for a uint16_t
 float cubic(float* buf, float i)
 {
-    uint16_t ii = (uint16_t)i-1;
+    float base = floorf(i);
+    uint16_t ii = (uint16_t)(int32_t)base - 1;
     float a = buf[ii++];
-    float x = i - ii;
+    float x = i - base;
     float b = buf[ii++];
     float c = buf[ii++];
     float d = buf[ii];
@@ -71,8 +72,7 @@ float cubic(float* buf, float i)
 
 void run_delayer(delayer_t* delayer, float* in, float* out, uint16_t nframes, float on, float mix, float fbl, float fbh, float fbf, float delay, float drange, float df, float thresh, float pp)
 {
-    float j,m,m2,mr;
-    double tmp;
+    float m,m2,mr,td; //intermediate values: samples, targ delay
     float* buf = delayer->buf;
     uint16_t w = delayer->w;
     float fb = delayer->fb;
@@ -94,14 +94,11 @@ void run_delayer(delayer_t* delayer, float* in, float* out, uint16_t nframes, fl
     for (uint16_t i=0;i<nframes;i++)
     {
         //fractional delay
-        j = (uint16_t)(w-dly) + modf(w-dly,&tmp);
-        m = cubic(buf,j);
+        m = cubic(buf,w-dly);
         //half time delay
-        j = (uint16_t)(w-dly/2.0) + modf(w-dly/2.0,&tmp);
-        m2 = cubic(buf,j);
+        m2 = cubic(buf,w-dly/2.0);
         //write (fb) delay (for ping-pong)
-        j = (uint16_t)(w-dly/pp) + modf(w-dly/pp,&tmp);
-        mr = cubic(buf,j);
+        mr = cubic(buf,w-dly/pp);
         buf[w] = on*in[i] + fb*m;
         out[i] = dry*in[i] + wet*(mr + fb2*m2);
         dly += dstep;
@@ -117,9 +114,9 @@ void run_delayer(delayer_t* delayer, float* in, float* out, uint16_t nframes, fl
             delayer->fb = ((fbh - fbl)*randlfo_out(&delayer->fblfo,fbf) + (fbh+fbl))/2.0;
             CLAMP(delayer->fb, -1.0, 1.0);
             fbstep = (delayer->fb - fb)/(float)(BLOCKMASK+1.0);
-            delayer->dly = (drange*randlfo_out(&delayer->dlfo,df) + delay)*delayer->sample_rate/1000.0;
-            CLAMP(delayer->dly, 0, 0xffff);
-            dstep = (delayer->dly - dly)/(float)(BLOCKMASK+1.0);
+            td = (drange*randlfo_out(&delayer->dlfo,df) + delay)*delayer->sample_rate/1000.0;
+            CLAMP(td, 0, 0xffff);
+            dstep = ((uint16_t)td - dly)/(float)(BLOCKMASK+1.0);
             if(mix <= .5)
             {
                 delayer->wet = 2.0*mix;
