@@ -14,6 +14,16 @@ shared_library(
     c_args: '-ffast-math',
     )
 
+bent_delay_test = executable(
+    'bent_delay_test',
+    'test_bentdly.c',
+    'randlfo.c',
+    'envfollow.c',
+    dependencies: [lv2dep, mdep],
+    c_args: '-ffast-math',
+    )
+test('bent_delay', bent_delay_test)
+
 install_data(
     'manifest.ttl',
     'bent_delay_mkII.ttl',
